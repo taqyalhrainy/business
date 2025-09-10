@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>الرفق بالحيوان — تبرّعك ينقذ حياة</title>
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{
+      --brand-primary:#16a34a; /* green-600 */
+      --brand-secondary:#2563eb; /* blue-600 */
+      --brand-accent:#f59e0b;   /* amber-500 */
+    }
+    .btn-primary{background:var(--brand-primary);color:#fff}
+    .btn-primary:hover{filter:brightness(0.95)}
+    .glass{backdrop-filter:blur(10px);background:rgba(255,255,255,.7)}
+    .blob{filter:blur(50px);opacity:.5;position:absolute;border-radius:9999px}
+    .fade-up{opacity:0;transform:translateY(10px);transition:opacity .6s ease, transform .6s ease}
+    .fade-up.in{opacity:1;transform:none}
+    .rtl-shadow{box-shadow:0 10px 30px rgba(0,0,0,.08)}
+    .menu-link:hover{color:#166534}
+    .modal-enter{animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+    @keyframes pop{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:none}}
+  </style>
+</head>
+<body class="min-h-screen bg-white text-gray-900">
+  <!-- ============== CONFIG (edit quickly) ============== -->
+  <script>
+    const siteConfig = {
+      clinicName: "عيادة الرفق بالحيوان",
+      tagline: "تبرّعك اليوم ينقذ حياة غداً",
+      locale: "ar-JO",
+      currency: "JOD",
+      brand: {
+        logo: "https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=256&q=80&auto=format&fit=crop",
+        primary: getComputedStyle(document.documentElement).getPropertyValue('--brand-primary').trim(),
+        secondary: getComputedStyle(document.documentElement).getPropertyValue('--brand-secondary').trim(),
+        accent: getComputedStyle(document.documentElement).getPropertyValue('--brand-accent').trim(),
+      },
+      contact: {
+        phone: "+962795764229",
+        email: "takee12345678900@gmail.com",
+        address: "عمّان، الأردن",
+        instagram: "https://instagram.com/its_taqi2003",
+        facebook: "#",
+        youtube: "#"
+      },
+      payments: {
+        paypal: "https://paypal.me/Taqihr",
+        stripe: "#", /* غير مستخدم */
+        bankIban: "JO69UBSI1010000010160371415501"
+      },
+      hero: {
+        images:[
+          "https://images.unsplash.com/photo-1574158622682-e40e69881006?q=80&w=1600&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1534361960057-19889db9621e?q=80&w=1600&auto=format&fit=crop"
+        ]
+      },
+      tiers:[
+        {title:"لقاح طارئ",amount:5,desc:"تغطي جرعة لقاح أو دواء أساسي."},
+        {title:"وجبة وعلاج",amount:15,desc:"تأمين وجبة مغذية مع علاج بسيط."},
+        {title:"جراحة إنقاذ",amount:50,desc:"مساهمة فعّالة في عملية منقذة."}
+      ],
+      // helpers
+      money(v){try{return new Intl.NumberFormat(this.locale,{style:'currency',currency:this.currency,maximumFractionDigits:0}).format(v)}catch(e){return v+" "+this.currency}}
+    };
+  </script>
+
+  <!-- =================== NAVBAR =================== -->
+  <header class="sticky top-0 z-40 border-b glass">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img id="logo" class="h-9 w-9 rounded-xl object-cover rtl-shadow" alt="logo">
+        <span id="brandName" class="font-extrabold tracking-tight text-lg sm:text-xl"></span>
+      </div>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium">
+        <a href="#about" class="menu-link transition">عنّا</a>
+        <!-- أزلنا أثر التبرع حسب طلبك -->
+        <a href="#donate" class="menu-link transition">التبرع</a>
+        <a href="#contact" class="menu-link transition">تواصل</a>
+      </nav>
+      <button id="donateTop" class="btn-primary px-4 py-2 rounded-2xl rtl-shadow text-sm font-semibold">تبرّع الآن</button>
+    </div>
+  </header>
+
+  <!-- =================== HERO =================== -->
+  <section class="relative overflow-hidden">
+    <div class="absolute inset-0 -z-10">
+      <img id="heroImg" class="w-full h-full object-cover opacity-30" alt="hero" />
+      <div class="blob -top-24 -left-24 h-96 w-96 bg-green-300 absolute animate-pulse"></div>
+      <div class="blob -bottom-24 -right-24 h-96 w-96 bg-amber-300 absolute animate-[pulse_12s_ease-in-out_infinite]"></div>
+    </div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+      <div class="grid lg:grid-cols-2 gap-10 items-center">
+        <div>
+          <h1 id="tagline" class="fade-up text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight"></h1>
+          <p class="fade-up mt-4 text-lg text-gray-600">كل تبرّع—مهما كان حجمه—يمنح فرصة حياة جديدة لقطةٍ أو كلبٍ ينتظر العلاج والرعاية.</p>
+          <div class="fade-up mt-6 flex flex-wrap gap-3">
+            <button id="donateHero" class="btn-primary px-5 py-3 rounded-2xl text-base font-semibold flex items-center gap-2">
+              <span>تبرّع الآن</span>
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </button>
+            <a href="#about" class="inline-flex items-center gap-2 font-semibold hover:opacity-80">تعرّف أكثر</a>
+          </div>
+          <div class="fade-up flex items-center gap-6 text-sm text-gray-600 pt-6">
+            <div class="flex items-center gap-2">🔒 شفافية عالية</div>
+            <div class="flex items-center gap-2">💳 طرق دفع آمنة</div>
+            <div class="flex items-center gap-2">🐾 أثر فوري</div>
+          </div>
+        </div>
+        <div>
+          <div class="fade-up max-w-md mx-auto bg-white rounded-2xl border rtl-shadow">
+            <div class="p-4 border-b font-bold flex items-center gap-2">❤️ تبرّع سريع</div>
+            <div class="p-4 space-y-4">
+              <div class="grid grid-cols-4 gap-2" id="presetBtns"></div>
+              <div class="flex items-center gap-2">
+                <input id="amountInput" type="number" min="1" class="w-full rounded-xl border px-3 py-2" />
+                <span class="text-gray-500 text-sm" id="currency"></span>
+              </div>
+              <!-- أزلنا خيار التبرع الشهري -->
+              <button id="donateQuick" class="btn-primary w-full rounded-xl py-2 font-semibold">ادفع الآن</button>
+              <p class="text-xs text-gray-500">سيتم توجيهك لبوابة الدفع الآمنة.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== ABOUT =================== -->
+  <section id="about" class="py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-10 items-center">
+      <div class="order-2 lg:order-1">
+        <h2 class="fade-up text-3xl font-extrabold">لماذا هذا الموقع؟</h2>
+        <p class="fade-up text-gray-600 mt-4 leading-relaxed">
+          كثير من العيادات تتحمّل تكاليف علاج الحيوانات التي تُترك على أبوابها. هذا الموقع يجعل دعمك سهلاً ومباشراً عبر بوابات دفع آمنة وتقارير شفافة.
+        </p>
+        <ul class="fade-up mt-6 space-y-3 text-gray-700">
+          <li>✔️ تحويل فوري لروابط العيادة (PayPal/Stripe/حساب بنكي).</li>
+          <li>✔️ قابل للتخصيص بالشعار والألوان والمحتوى خلال دقائق.</li>
+          <li>✔️ يدعم العربية (RTL) وتجربة استخدام سلسة على الجوال.</li>
+        </ul>
+      </div>
+      <div class="order-1 lg:order-2 relative">
+        <img id="aboutImg" class="fade-up rounded-2xl rtl-shadow" alt="about" />
+        <div class="blob h-32 w-32 bg-blue-200 absolute -bottom-6 -left-6 animate-pulse"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TIERS + CUSTOM AMOUNT ============ -->
+  <section id="donate" class="py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-10">
+        <h2 class="fade-up text-3xl font-extrabold">اختر مساهمتك</h2>
+        <p class="fade-up text-gray-600 mt-2">خطط تبرّع مرنة—يمكنك أيضاً تحديد مبلغ مخصص.</p>
+      </div>
+      <div id="tiers" class="grid md:grid-cols-3 gap-6"></div>
+
+      <!-- Custom amount -->
+      <div class="fade-up mt-8 bg-white rounded-2xl border rtl-shadow">
+        <div class="p-4 border-b font-bold">أدخل مبلغاً مخصصاً</div>
+        <div class="p-4 grid md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-sm">المبلغ (<span id="currency2"></span>)</label>
+            <input id="customAmount" type="number" min="1" class="mt-1 w-full rounded-xl border px-3 py-2" />
+          </div>
+          <div>
+            <label class="text-sm">ملاحظة مع التبرع (اختياري)</label>
+            <textarea id="customNote" rows="1" class="mt-1 w-full rounded-xl border px-3 py-2"></textarea>
+          </div>
+        </div>
+        <div class="p-4 flex flex-wrap gap-2">
+          <button id="donateCustom" class="btn-primary rounded-xl px-4 py-2 font-semibold">ادفع الآن</button>
+          <!-- أزلنا طلب فاتورة -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== GALLERY =================== -->
+  <section class="py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <h2 class="fade-up text-3xl font-extrabold mb-8 text-center">صور من حالاتنا</h2>
+      <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <img class="fade-up h-48 w-full object-cover rounded-2xl border" src="https://images.unsplash.com/photo-1517849845537-4d257902454a?q=80&w=1200&auto=format&fit=crop" alt="gallery-1">
+        <img class="fade-up h-48 w-full object-cover rounded-2xl border" src="https://images.unsplash.com/photo-1543852786-1cf6624b9987?q=80&w=1200&auto=format&fit=crop" alt="gallery-2">
+        <img class="fade-up h-48 w-full object-cover rounded-2xl border" src="https://images.unsplash.com/photo-1561037404-61cd46aa615b?q=80&w=1200&auto=format&fit=crop" alt="gallery-3">
+        <img class="fade-up h-48 w-full object-cover rounded-2xl border" src="https://images.unsplash.com/photo-1534361960057-19889db9621e?q=80&w=1200&auto=format&fit=crop" alt="gallery-4">
+      </div>
+    </div>
+  </section>
+
+  <!-- =================== CONTACT =================== -->
+  <section id="contact" class="py-16 bg-green-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <h2 class="fade-up text-3xl font-extrabold">تواصل معنا</h2>
+      <p class="fade-up text-gray-600 mt-2">نسعد بأسئلتك واستفساراتك حول التبرعات أو التطوع.</p>
+      <div class="fade-up mt-6 space-y-3 text-gray-700">
+        <div>📞 <span id="phone"></span></div>
+        <div>✉️ <span id="email"></span></div>
+        <div>📍 <span id="address"></span></div>
+      </div>
+      <div class="fade-up flex gap-3 mt-6">
+        <a id="ig" href="#" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border hover:bg-gray-50">انستغرام</a>
+        <!-- أزلنا فيسبوك ويوتيوب -->
+      </div>
+      <!-- أزلنا نموذج أرسل رسالة -->
+    </div>
+  </section>
+
+  <!-- =================== FOOTER =================== -->
+  <footer class="py-10 border-t bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <img id="logo2" class="h-8 w-8 rounded-lg object-cover" alt="logo"/>
+        <div>
+          <div id="brandName2" class="font-bold"></div>
+          <div class="text-xs text-gray-500">© <span id="year"></span> جميع الحقوق محفوظة</div>
+        </div>
+      </div>
+      <div class="text-sm text-gray-600 flex items-center gap-2">🛡️ منصة تبرعات مستقلة — روابط الدفع تعود مباشرةً للعيادة</div>
+    </div>
+  </footer>
+
+  <!-- =================== DONATE MODAL =================== -->
+  <div id="donateModal" class="hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
+    <div class="modal-enter w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b">
+        <div class="font-bold flex items-center gap-2">❤️ إتمام التبرع</div>
+        <button id="closeModal" class="p-1 rounded hover:bg-gray-100">✖️</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="text-xl font-extrabold text-green-700" id="modalAmount">0</div>
+        <p class="text-gray-600">اختر الطريقة المناسبة: PayPal أو التحويل عبر CliQ أو التحويل البنكي (IBAN).</p>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="agree" checked> أوافق على الشروط وسياسة الخصوصية.</label>
+
+        <!-- ثلاثة خيارات: PayPal, CliQ, IBAN -->
+        <div class="grid sm:grid-cols-3 gap-3">
+          <a id="payPaypal" target="_blank" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border font-semibold hover:bg-gray-50">ادفع عبر PayPal ↗</a>
+          <button id="payCliq" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border font-semibold hover:bg-gray-50">تحويل عبر CliQ</button>
+          <button id="payIban" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border font-semibold hover:bg-gray-50">تحويل بنكي (IBAN)</button>
+        </div>
+
+        <!-- صندوق CliQ -->
+        <div id="cliqBox" class="hidden rounded-2xl border p-4 bg-green-50">
+          <div class="font-bold mb-1">التحويل عبر CliQ</div>
+          <p class="text-sm text-gray-700">افتح تطبيق البنك ← CliQ ← إرسال ← أدخل المعرّف التالي:</p>
+          <div class="mt-2 flex items-center gap-2">
+            <code id="cliqId" class="px-3 py-2 rounded-lg bg-white border rtl-shadow font-mono">TAQY123</code>
+            <button id="copyCliq" class="btn-primary rounded-lg px-3 py-2 text-sm">نسخ</button>
+          </div>
+        </div>
+
+        <!-- صندوق IBAN -->
+        <div id="ibanBox" class="hidden rounded-2xl border p-4 bg-blue-50">
+          <div class="font-bold mb-1">التحويل البنكي (IBAN)</div>
+          <p class="text-sm text-gray-700">انسخ رقم الـIBAN ثم حوّل من تطبيق البنك:</p>
+          <div class="mt-2 flex items-center gap-2">
+            <code id="ibanCode" class="px-3 py-2 rounded-lg bg-white border rtl-shadow font-mono">JO69UBSI1010000010160371415501</code>
+            <button id="copyIban" class="btn-primary rounded-lg px-3 py-2 text-sm">نسخ</button>
+          </div>
+        </div>
+
+        <div class="text-xs text-gray-500">بديل: تحويل بنكي إلى IBAN: <span class="font-mono" id="iban"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== SCRIPTS =================== -->
+  <script>
+    // inject basics
+    logo.src = siteConfig.brand.logo;
+    logo2.src = siteConfig.brand.logo;
+    brandName.textContent = siteConfig.clinicName;
+    brandName2.textContent = siteConfig.clinicName;
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // hero/about images & tagline
+    heroImg.src = siteConfig.hero.images[0];
+    aboutImg.src = siteConfig.hero.images[1];
+    tagline.textContent = siteConfig.tagline;
+
+    // contacts
+    phone.textContent = siteConfig.contact.phone;
+    email.textContent = siteConfig.contact.email;
+    address.textContent = siteConfig.contact.address;
+    ig.href = siteConfig.contact.instagram;
+
+    // currency labels
+    currency.textContent = siteConfig.currency;
+    currency2.textContent = siteConfig.currency;
+
+    // presets
+    const presetValues = [5,10,20,50];
+    let selectedAmount = 10;
+    function money(v){return siteConfig.money(v)}
+
+    amountInput.value = selectedAmount;
+    document.getElementById('presetBtns').innerHTML =
+      presetValues.map(v=>`<button data-amt="${v}" class="py-2 rounded-xl border text-sm font-semibold hover:bg-gray-50">${money(v)}</button>`).join('');
+    document.querySelectorAll('#presetBtns button').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        selectedAmount = Number(btn.dataset.amt);
+        amountInput.value = selectedAmount;
+        document.querySelectorAll('#presetBtns button').forEach(b=>b.classList.remove('bg-green-600','text-white'));
+        btn.classList.add('bg-green-600','text-white');
+      })
+    });
+    amountInput.addEventListener('input', e=>{
+      selectedAmount = Math.max(1, Number(e.target.value||1));
+    });
+
+    // tiers
+    tiers.innerHTML = siteConfig.tiers.map((t)=>`
+      <div class="fade-up bg-white rounded-2xl border rtl-shadow flex flex-col">
+        <div class="p-4 border-b font-bold flex items-center justify-between"><span>${t.title}</span><span class="text-amber-500">✦</span></div>
+        <div class="p-4">
+          <div class="text-4xl font-extrabold text-green-700">${money(t.amount)}</div>
+          <p class="text-gray-600 mt-2 min-h-[3rem]">${t.desc}</p>
+        </div>
+        <div class="p-4 mt-auto">
+          <button data-amt="${t.amount}" class="tierBtn btn-primary w-full rounded-xl py-2 font-semibold">تبرّع بهذا المبلغ</button>
+        </div>
+      </div>`).join('');
+    document.querySelectorAll('.tierBtn').forEach(b=>b.addEventListener('click',()=>openModal(Number(b.dataset.amt))));
+
+    // modal logic
+    function openModal(amount){
+      selectedAmount = amount ?? selectedAmount;
+      modalAmount.textContent = money(selectedAmount);
+      // PayPal مع المبلغ والعملة
+      payPaypal.href = siteConfig.payments.paypal + '/' + selectedAmount + '?currency_code=' + siteConfig.currency;
+      // reset boxes
+      cliqBox.classList.add('hidden');
+      ibanBox.classList.add('hidden');
+      // IBAN في السطر السفلي
+      iban.textContent = siteConfig.payments.bankIban;
+      donateModal.classList.remove('hidden');
+      donateModal.classList.add('flex');
+    }
+    function closeModal(){
+      donateModal.classList.add('hidden');
+      donateModal.classList.remove('flex');
+    }
+    const closeModalBtn = document.getElementById('closeModal');
+    closeModalBtn.addEventListener('click', closeModal);
+    donateModal.addEventListener('click', (e)=>{ if(e.target===donateModal) closeModal(); });
+
+    // buttons to open modal
+    donateTop.addEventListener('click', ()=>openModal(selectedAmount));
+    donateHero.addEventListener('click', ()=>openModal(selectedAmount));
+    donateQuick.addEventListener('click', ()=>openModal(Number(amountInput.value||selectedAmount)));
+    donateCustom.addEventListener('click', ()=>openModal(Number(customAmount.value||10)));
+
+    // agree gating
+    function togglePay(enabled){
+      [payPaypal, payCliq, payIban].forEach(a=>{
+        a.style.opacity = enabled? '1':'0.5';
+        if(!enabled){a.setAttribute('tabindex','-1');a.style.pointerEvents='none'} else {a.removeAttribute('tabindex');a.style.pointerEvents='auto'}
+      })
+    }
+    togglePay(true);
+    agree.addEventListener('change', e=> togglePay(e.target.checked));
+
+    // CliQ interactions
+    payCliq.addEventListener('click', ()=>{
+      cliqBox.classList.remove('hidden');
+      cliqBox.scrollIntoView({behavior:'smooth', block:'nearest'});
+    });
+    copyCliq.addEventListener('click', async ()=>{
+      try {
+        await navigator.clipboard.writeText(document.getElementById('cliqId').textContent.trim());
+        copyCliq.textContent = 'تم النسخ ✔';
+        setTimeout(()=> copyCliq.textContent = 'نسخ', 1600);
+      } catch(e){ alert('تعذّر النسخ، انسخ المعرّف يدويًا: TAQY123'); }
+    });
+
+    // IBAN interactions
+    payIban.addEventListener('click', ()=>{
+      document.getElementById('ibanCode').textContent = siteConfig.payments.bankIban;
+      ibanBox.classList.remove('hidden');
+      ibanBox.scrollIntoView({behavior:'smooth', block:'nearest'});
+    });
+    copyIban.addEventListener('click', async ()=>{
+      try {
+        await navigator.clipboard.writeText(siteConfig.payments.bankIban);
+        copyIban.textContent = 'تم النسخ ✔';
+        setTimeout(()=> copyIban.textContent = 'نسخ', 1600);
+      } catch(e){ alert('تعذّر النسخ، انسخ الـIBAN يدويًا'); }
+    });
+
+    // simple intersection animations
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(en=>{ if(en.isIntersecting) en.target.classList.add('in') })
+    },{threshold:.15});
+    document.querySelectorAll('.fade-up').forEach(el=>io.observe(el));
+  </script>
+</body>
+</html>
