@@ -15,7 +15,15 @@
     .btn-primary{background:var(--brand-primary);color:#fff}
     .btn-primary:hover{filter:brightness(0.95)}
     .glass{backdrop-filter:blur(10px);background:rgba(255,255,255,.7)}
-    .blob{filter:blur(50px);opacity:.5;position:absolute;border-radius:9999px}
+    /* الخلفيات الملوّنة: إصلاح الالتقاط */
+    .blob{
+      filter:blur(50px);
+      opacity:.5;
+      position:absolute;
+      border-radius:9999px;
+      pointer-events:none; /* لا تلتقط الماوس */
+      z-index:-1;          /* تبقى خلف المحتوى */
+    }
     .fade-up{opacity:0;transform:translateY(10px);transition:opacity .6s ease, transform .6s ease}
     .fade-up.in{opacity:1;transform:none}
     .rtl-shadow{box-shadow:0 10px 30px rgba(0,0,0,.08)}
@@ -118,7 +126,13 @@
             <div class="p-4 border-b font-bold flex items-center gap-2">❤️ تبرّع سريع</div>
             <div class="p-4 space-y-4">
               <div class="grid grid-cols-4 gap-2" id="presetBtns"></div>
-              <!-- تمت إزالة خانة المبلغ (JOD) -->
+
+              <!-- مبلغ مخصّص داخل التبرع السريع -->
+              <div>
+                <label class="text-sm">المبلغ (<span id="currencyQuick"></span>)</label>
+                <input id="quickCustomAmount" type="number" min="1" class="mt-1 w-full rounded-xl border px-3 py-2" />
+              </div>
+
               <button id="donateQuick" class="btn-primary w-full rounded-xl py-2 font-semibold">ادفع الآن</button>
               <p class="text-xs text-gray-500">سيتم توجيهك لبوابة الدفع الآمنة.</p>
             </div>
@@ -158,17 +172,13 @@
       </div>
       <div id="tiers" class="grid md:grid-cols-3 gap-6"></div>
 
-      <!-- Custom amount -->
+      <!-- Custom amount (بدون ملاحظة) -->
       <div class="fade-up mt-8 bg-white rounded-2xl border rtl-shadow">
         <div class="p-4 border-b font-bold">أدخل مبلغاً مخصصاً</div>
-        <div class="p-4 grid md:grid-cols-2 gap-4">
+        <div class="p-4 grid md:grid-cols-1 gap-4">
           <div>
             <label class="text-sm">المبلغ (<span id="currency2"></span>)</label>
             <input id="customAmount" type="number" min="1" class="mt-1 w-full rounded-xl border px-3 py-2" />
-          </div>
-          <div>
-            <label class="text-sm">ملاحظة مع التبرع (اختياري)</label>
-            <textarea id="customNote" rows="1" class="mt-1 w-full rounded-xl border px-3 py-2"></textarea>
           </div>
         </div>
         <div class="p-4 flex flex-wrap gap-2">
@@ -300,8 +310,19 @@
         selectedAmount = Number(btn.dataset.amt);
         document.querySelectorAll('#presetBtns button').forEach(b=>b.classList.remove('bg-green-600','text-white'));
         btn.classList.add('bg-green-600','text-white');
+        // عيّن القيمة في خانة التبرع السريع إن وُجدت
+        if(document.getElementById('quickCustomAmount')) document.getElementById('quickCustomAmount').value = selectedAmount;
       })
     });
+
+    // التبرع السريع: ربط مبلغ مخصص
+    const quickInput = document.getElementById('quickCustomAmount');
+    if (quickInput){
+      quickInput.addEventListener('input', ()=>{
+        const v = Number(quickInput.value);
+        if (v > 0) selectedAmount = v;
+      });
+    }
 
     // tiers (AR initial render)
     tiers.innerHTML = siteConfig.tiers.map((t)=>`
@@ -384,7 +405,6 @@
 
   <!-- ============== I18N + Toggle ============== -->
   <script>
-    // ترجمة النصوص
     const i18n = {
       en: {
         dir: 'ltr', lang: 'en',
@@ -398,6 +418,7 @@
         quickTitle: '❤️ Quick Donate',
         quickBtn: 'Pay now',
         quickNote: 'You will be redirected to a secure payment gateway.',
+        quickAmountLabel: 'Amount',
         aboutH2: 'Why this site?',
         aboutP: 'Many clinics cover the treatment costs of animals left at their doors. This site makes your support easy and direct via secure payment gateways and transparent reports.',
         aboutLis: [
@@ -409,7 +430,6 @@
         donateP: 'Flexible donation plans—you can also set a custom amount.',
         customH: 'Enter a custom amount',
         amountLabel: 'Amount',
-        noteLabel: 'Note with the donation (optional)',
         customPay: 'Pay now',
         galleryH2: 'Photos from our cases',
         contactH2: 'Contact us',
@@ -451,6 +471,7 @@
         quickTitle: '❤️ تبرّع سريع',
         quickBtn: 'ادفع الآن',
         quickNote: 'سيتم توجيهك لبوابة الدفع الآمنة.',
+        quickAmountLabel: 'المبلغ',
         aboutH2: 'لماذا هذا الموقع؟',
         aboutP: 'كثير من العيادات تتحمّل تكاليف علاج الحيوانات التي تُترك على أبوابها. هذا الموقع يجعل دعمك سهلاً ومباشراً عبر بوابات دفع آمنة وتقارير شفافة.',
         aboutLis: [
@@ -462,7 +483,6 @@
         donateP: 'خطط تبرّع مرنة—يمكنك أيضاً تحديد مبلغ مخصص.',
         customH: 'أدخل مبلغاً مخصصاً',
         amountLabel: 'المبلغ',
-        noteLabel: 'ملاحظة مع التبرع (اختياري)',
         customPay: 'ادفع الآن',
         galleryH2: 'صور من حالاتنا',
         contactH2: 'تواصل معنا',
@@ -545,19 +565,15 @@
       const quickNote = document.querySelector('.fade-up.max-w-md .text-xs.text-gray-500');
       if(quickNote) quickNote.textContent = t.quickNote;
 
-      // قسم لماذا/عن
-      const aboutH2 = document.querySelector('#about h2');
-      if(aboutH2) aboutH2.textContent = t.aboutH2;
+      const quickLbl = document.querySelector('#quickCustomAmount')?.previousElementSibling;
+      if(quickLbl) quickLbl.innerHTML = (t.quickAmountLabel + ' (<span id="currencyQuick"></span>)');
+      const currencyQuick = document.getElementById('currencyQuick');
+      if(currencyQuick) currencyQuick.textContent = siteConfig.currency;
 
-      const aboutP = document.querySelector('#about p.text-gray-600');
-      if(aboutP) aboutP.textContent = t.aboutP;
-
-      const aboutLis = document.querySelectorAll('#about ul li');
-      t.aboutLis.forEach((txt,i)=>{ if(aboutLis[i]) aboutLis[i].textContent = txt; });
-
-      // قسم التبرع + تهيئة البطاقات (نُعيد رسمها)
+      // قسم التبرع + تهيئة البطاقات (إعادة رسم)
       const donateH2 = document.querySelector('#donate h2');
       if(donateH2) donateH2.textContent = t.donateH2;
+
       const donateP = document.querySelector('#donate p.text-gray-600');
       if(donateP) donateP.textContent = t.donateP;
 
@@ -575,40 +591,36 @@
         </div>`).join('');
       document.querySelectorAll('.tierBtn').forEach(b=>b.addEventListener('click',()=>openModal(Number(b.dataset.amt))));
 
-      /* ======== الإصلاح: مراقبة العناصر الجديدة لتظهر فورًا ======== */
+      /* إصلاح اختفاء البطاقات: مراقبة العناصر الجديدة */
       const newFadeUps = document.querySelectorAll('#tiers .fade-up');
       if (typeof io !== 'undefined' && io) {
         newFadeUps.forEach(el => io.observe(el));
       } else {
         newFadeUps.forEach(el => el.classList.add('in'));
       }
-      /* ======== نهاية الإصلاح ======== */
 
-      // المبلغ المخصص
+      // المبلغ المخصص (القسم السفلي)
       const customH = document.querySelector('#donate .bg-white.rounded-2xl.border .p-4.border-b.font-bold');
       if(customH) customH.textContent = t.customH;
 
       const labels = document.querySelectorAll('#donate label.text-sm');
       if(labels[0]) labels[0].innerHTML = (t.amountLabel + ' (<span id="currency2"></span>)');
-      if(labels[1]) labels[1].textContent = t.noteLabel;
       const customPay = document.getElementById('donateCustom');
       if(customPay) customPay.textContent = t.customPay;
       const currencySpan = document.querySelector('#currency2');
       if(currencySpan) currencySpan.textContent = siteConfig.currency;
 
-      // البوم الصور
+      // البوم/تواصل/فوتر
       const galleryH2 = document.querySelector('section.py-16 h2.text-3xl.font-extrabold.mb-8.text-center');
       if(galleryH2) galleryH2.textContent = t.galleryH2;
 
-      // تواصل
       const contactH2 = document.querySelector('#contact h2');
       if(contactH2) contactH2.textContent = t.contactH2;
-      const contactP = document.querySelector('#contact p.text-gray-600');
-      if(contactP) contactP.textContent = t.contactP;
+      const contactP2 = document.querySelector('#contact p.text-gray-600');
+      if(contactP2) contactP2.textContent = t.contactP;
       const igBtn = document.getElementById('ig');
       if(igBtn) igBtn.textContent = t.instagram;
 
-      // فوتر
       const rights = document.querySelector('footer .text-xs.text-gray-500');
       if(rights) rights.innerHTML = `© <span id="year">${new Date().getFullYear()}</span> ${t.footerRights}`;
       const badge = document.querySelector('footer .text-sm.text-gray-600');
@@ -639,34 +651,7 @@
       const altLine = document.querySelector('#donateModal .text-xs.text-gray-500');
       if(altLine) altLine.innerHTML = `${t.alternative} <span class="font-mono" id="iban">${siteConfig.payments.bankIban}</span>`;
 
-      // تحديث أزرار النسخ مع نصوص اللغة
-      function replaceWithClone(el){
-        const n = el.cloneNode(true);
-        el.parentNode.replaceChild(n, el);
-        return n;
-      }
-      if(document.getElementById('copyCliq')){
-        const newCopyCliq = replaceWithClone(document.getElementById('copyCliq'));
-        newCopyCliq.textContent = t.copy;
-        newCopyCliq.addEventListener('click', async ()=>{
-          try{
-            await navigator.clipboard.writeText(document.getElementById('cliqId').textContent.trim());
-            newCopyCliq.textContent = t.copied; setTimeout(()=> newCopyCliq.textContent = t.copy, 1600);
-          }catch(e){ alert(lang==='en' ? 'Copy failed, please copy TAQY123 manually.' : 'تعذّر النسخ، انسخ المعرّف يدويًا: TAQY123'); }
-        });
-      }
-      if(document.getElementById('copyIban')){
-        const newCopyIban = replaceWithClone(document.getElementById('copyIban'));
-        newCopyIban.textContent = t.copy;
-        newCopyIban.addEventListener('click', async ()=>{
-          try{
-            await navigator.clipboard.writeText(siteConfig.payments.bankIban);
-            newCopyIban.textContent = t.copied; setTimeout(()=> newCopyIban.textContent = t.copy, 1600);
-          }catch(e){ alert(lang==='en' ? 'Copy failed, please copy the IBAN manually.' : 'تعذّر النسخ، انسخ الـIBAN يدويًا'); }
-        });
-      }
-
-      // إعادة رسم أزرار المبالغ الجاهزة بصيغة العملة الصحيحة
+      // إعادة رسم أزرار المبالغ بصيغة العملة الصحيحة
       document.getElementById('presetBtns').innerHTML =
         [5,10,20,50].map(v=>`<button data-amt="${v}" class="py-2 rounded-xl border text-sm font-semibold hover:bg-gray-50">${money(v)}</button>`).join('');
       document.querySelectorAll('#presetBtns button').forEach(btn=>{
@@ -674,12 +659,15 @@
           selectedAmount = Number(btn.dataset.amt);
           document.querySelectorAll('#presetBtns button').forEach(b=>b.classList.remove('bg-green-600','text-white'));
           btn.classList.add('bg-green-600','text-white');
+          if(document.getElementById('quickCustomAmount')) document.getElementById('quickCustomAmount').value = selectedAmount;
         })
       });
 
-      // نص زر اللغة
+      // نص زر اللغة + عملة الخانة السريعة
       const langToggle = document.getElementById('langToggle');
       if(langToggle) langToggle.textContent = (lang==='en'?'AR':'EN');
+      const currencyQuick2 = document.getElementById('currencyQuick');
+      if(currencyQuick2) currencyQuick2.textContent = siteConfig.currency;
     }
 
     // زر التبديل
@@ -689,6 +677,9 @@
 
     // تهيئة أولى
     setLocale('ar');
+    // ضبط عملة خانة التبرع السريع أول مرة
+    const currencyQuickInit = document.getElementById('currencyQuick');
+    if(currencyQuickInit) currencyQuickInit.textContent = siteConfig.currency;
   </script>
 </body>
 </html>
