@@ -15,12 +15,18 @@
     .btn-primary:hover{filter:brightness(0.95)}
     .glass{backdrop-filter:blur(10px);background:rgba(255,255,255,.7)}
     .blob{filter:blur(50px);opacity:.5;position:absolute;border-radius:9999px;pointer-events:none;z-index:-1}
-    .fade-up{opacity:0;transform:translateY(10px);transition:opacity .6s ease, transform .6s.ease}
+    .fade-up{opacity:0;transform:translateY(10px);transition:opacity .6s ease, transform .6s ease}
     .fade-up.in{opacity:1;transform:none}
     .rtl-shadow{box-shadow:0 10px 30px rgba(0,0,0,.08)}
     .menu-link:hover{color:#166534}
     .modal-enter{animation:pop .35s cubic-bezier(.2,.8,.2,1)}
     @keyframes pop{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:none}}
+
+    /* ---- Fix: keep green on selected amount even when hovered ---- */
+    .preset-btn{transition:background-color .2s,color .2s}
+    .preset-btn:hover{background:#f9fafb}
+    .preset-btn.selected{background:#16a34a;color:#fff;border-color:#16a34a}
+    .preset-btn.selected:hover{background:#15803d;color:#fff}
   </style>
 </head>
 <body class="min-h-screen bg-white text-gray-900">
@@ -29,9 +35,8 @@
     const siteConfig = {
       clinicName: "عيادة الرفق بالحيوان",
       tagline: "تبرّعك اليوم ينقذ حياة غداً",
-      // تثبيت الأسعار: إنجليزي + دولار
-      priceLocale: "en-US",
-      currency: "USD",
+      priceLocale: "en-US",   // أسعار بصيغة إنجليزية
+      currency: "USD",        // بالدولار
       brand: {
         logo: "https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=256&q=80&auto=format&fit=crop",
         primary: getComputedStyle(document.documentElement).getPropertyValue('--brand-primary').trim(),
@@ -469,21 +474,25 @@
     function renderPresetButtons(){
       const c = $('#presetBtns');
       if (!c) return;
+
       c.innerHTML = presetValues.map(v=>`
-        <button data-amt="${v}" class="py-2 rounded-xl border text-sm font-semibold hover:bg-gray-50">
+        <button data-amt="${v}" class="preset-btn py-2 rounded-xl border text-sm font-semibold">
           ${money(v)}
         </button>`).join('');
-      $$('#presetBtns button').forEach(btn=>{
+
+      $$('#presetBtns .preset-btn').forEach(btn=>{
         if (Number(btn.dataset.amt) === Number(selectedAmount)){
-          btn.classList.add('bg-green-600','text-white');
+          btn.classList.add('selected');
         }
-        btn.addEventListener('click',()=>{
+        btn.addEventListener('click', ()=>{
           selectedAmount = Number(btn.dataset.amt);
-          $$('#presetBtns button').forEach(b=>b.classList.remove('bg-green-600','text-white'));
-          btn.classList.add('bg-green-600','text-white');
-          if($('#quickCustomAmount')) $('#quickCustomAmount').value = selectedAmount;
+          $$('#presetBtns .preset-btn').forEach(b=>b.classList.remove('selected'));
+          btn.classList.add('selected');
+          const qi = $('#quickCustomAmount');
+          if(qi) qi.value = selectedAmount;
         });
       });
+
       const cq = $('#currencyQuick'); if (cq) cq.textContent = siteConfig.currency;
     }
     renderPresetButtons();
@@ -514,11 +523,11 @@
       if (typeof io !== 'undefined' && io) $$('#tiers .fade-up').forEach(el=>io.observe(el));
     }
 
-    // === Helper: choose PayPal NCP base URL by language ===
+    // choose PayPal NCP base URL by language
     function payBaseUrl(){
       return (currentLang === 'en')
-        ? "https://www.paypal.com/ncp/payment/YRBDV24CBS3QG"
-        : "https://www.paypal.com/ncp/payment/5AG6KYD9PHTPJ";
+        ? "https://www.paypal.com/ncp/payment/YRBDV24CBS3QG" // EN
+        : "https://www.paypal.com/ncp/payment/5AG6KYD9PHTPJ"; // AR
     }
 
     // donate modal
@@ -526,9 +535,8 @@
       selectedAmount = amount ?? selectedAmount;
       $('#modalAmount').textContent = money(selectedAmount);
 
-      // set Visa/PayPal link based on current language
       const baseNcp = payBaseUrl();
-      payPaypal.href = `${baseNcp}?amount=${encodeURIComponent(selectedAmount)}&currency_code=${encodeURIComponent(siteConfig.currency)}`;
+      $('#payPaypal').href = `${baseNcp}?amount=${encodeURIComponent(selectedAmount)}&currency_code=${encodeURIComponent(siteConfig.currency)}`;
 
       const t = getT();
       const termsL = $('#termsLink');
@@ -543,6 +551,14 @@
       donateModal.classList.remove('hidden');
       donateModal.classList.add('flex');
     }
+
+    // ensure final link carries the latest amount
+    $('#payPaypal').addEventListener('click', ()=>{
+      const baseNcp = payBaseUrl();
+      const amt = Number(selectedAmount) > 0 ? selectedAmount : 10;
+      $('#payPaypal').href = `${baseNcp}?amount=${encodeURIComponent(amt)}&currency_code=${encodeURIComponent(siteConfig.currency)}`;
+    });
+
     function closeModalFn(){
       donateModal.classList.add('hidden');
       donateModal.classList.remove('flex');
@@ -600,7 +616,7 @@
     const io = new IntersectionObserver((entries)=>{ entries.forEach(en=>{ if(en.isIntersecting) en.target.classList.add('in') }) },{threshold:.15});
     $$('.fade-up').forEach(el=>io.observe(el));
 
-    // ====== setLocale ======
+    // setLocale
     function setLocale(lang){
       const t = i18n[lang];
       currentLang = lang;
@@ -638,7 +654,7 @@
       $('#donateH2').textContent = t.donateH2;
       $('#donateP').textContent = t.donateP;
 
-      // Tiers + الأسعار
+      // Tiers
       const mapTierText = s => (t.tiersTr[s] ?? s);
       renderTiers(mapTierText);
 
@@ -647,14 +663,14 @@
       $('#amountLabel').innerHTML = `${t.amountLabel} (<span id="currency2">${siteConfig.currency}</span>)`;
       $('#donateCustom').textContent = t.customPay;
 
-      // Quick donate box + إعادة رسم أزرار المبالغ
+      // Quick donate box
       $('#quickTitle').textContent = t.quickTitle;
       $('#donateQuick').textContent = t.quickBtn;
       $('#quickNote').textContent = t.quickNote;
       $('#quickAmountLabel').innerHTML = `${t.quickAmountLabel} (<span id="currencyQuick">${siteConfig.currency}</span>)`;
       renderPresetButtons();
 
-      // Contact (العنوان يتبدّل للإنجليزي عند EN)
+      // Contact
       $('#contactH2').textContent = t.contactH2;
       $('#contactP').textContent = t.contactP;
       $('#ig').textContent = t.instagram;
@@ -678,11 +694,11 @@
       $('#ibanP').textContent = t.ibanP;
       $('#altLine').innerHTML = `${t.alternative} <span class="font-mono" id="iban">${siteConfig.payments.bankIban}</span>`;
 
-      // لو المودال مفتوح، حدّث المبلغ ورابط الـVisa حسب اللغة
+      // If modal is open, refresh amount & Visa link
       if (!donateModal.classList.contains('hidden')) {
         $('#modalAmount').textContent = money(selectedAmount);
         const baseNcp = payBaseUrl();
-        payPaypal.href = `${baseNcp}?amount=${encodeURIComponent(selectedAmount)}&currency_code=${encodeURIComponent(siteConfig.currency)}`;
+        $('#payPaypal').href = `${baseNcp}?amount=${encodeURIComponent(selectedAmount)}&currency_code=${encodeURIComponent(siteConfig.currency)}`;
       }
 
       // Gallery heading
@@ -691,7 +707,7 @@
       // Lang toggle label
       $('#langToggle').textContent = (lang==='en'?'AR':'EN');
 
-      // If on terms page, switch its content & back link now
+      // If on terms page, switch its content & back link
       const params = new URLSearchParams(location.search);
       if ((params.get('page')||'').toLowerCase()==='terms'){
         const tAr = $('#terms_ar');
@@ -708,7 +724,7 @@
       }
     }
 
-    // ========== Router ==========
+    // Router
     function getParams(){
       const p = new URLSearchParams(location.search);
       return { page: (p.get('page')||'').toLowerCase(), lang: (p.get('lang')||'').toLowerCase() };
@@ -772,7 +788,7 @@
       }
     });
 
-    // ====== INIT ======
+    // INIT
     setLocale('ar');
     const currencyQuickInit = $('#currencyQuick');
     if(currencyQuickInit) currencyQuickInit.textContent = siteConfig.currency;
