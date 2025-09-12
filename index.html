@@ -342,7 +342,11 @@
     function openModal(amount){
       selectedAmount = amount ?? selectedAmount;
       modalAmount.textContent = money(selectedAmount);
-      payPaypal.href = siteConfig.payments.paypal + '/' + selectedAmount + '?currency_code=' + siteConfig.currency;
+
+      /* PayPal: تحويل مع تمرير المبلغ المختار والعملة إلى رابط NCP */
+      const baseNcp = "https://www.paypal.com/ncp/payment/5AG6KYD9PHTPJ";
+      payPaypal.href = `${baseNcp}?amount=${encodeURIComponent(selectedAmount)}&currency_code=${encodeURIComponent(siteConfig.currency)}`;
+
       cliqBox.classList.add('hidden');
       ibanBox.classList.add('hidden');
       iban.textContent = siteConfig.payments.bankIban;
